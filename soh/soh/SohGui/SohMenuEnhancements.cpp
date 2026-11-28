@@ -296,12 +296,13 @@ void SohMenu::AddMenuEnhancements() {
             "Selection of warp song in pause menu initiates a warp. Disables song playback."));
     AddWidget(path, "Replace Menu Draw", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("EnableReplaceSubscreen"))
-        .Options(CheckboxOptions().Tooltip(
-            "Use a reimplimentation of the menu draw that allows for additional subscreens. May impact pause menu-related glitches."));
+        .Options(CheckboxOptions().Tooltip("Use a reimplimentation of the menu draw that allows for additional "
+                                           "subscreens. May impact pause menu-related glitches."));
     AddWidget(path, "Menu Screen order", WIDGET_CUSTOM)
         .PreFunc([](WidgetInfo& info) {
             info.isHidden = CVarGetInteger(CVAR_ENHANCEMENT("EnableReplaceSubscreen"), 0) == 0;
-        }).CustomFunction([](WidgetInfo& info) {
+        })
+        .CustomFunction([](WidgetInfo& info) {
             if (ImGui::BeginTable("ReplaceSubscreenOrder", 2)) {
                 auto config = Ship::Context::GetRawInstance()->GetConfig()->GetNestedJson();
                 if (config.find("Subscreens") == config.end() || !config.at("Subscreens").is_array()) {
@@ -312,7 +313,8 @@ void SohMenu::AddMenuEnhancements() {
                 ImGui::TableSetupColumn("Sort");
                 ImGui::TableHeadersRow();
                 std::set<std::string> enabled;
-                std::vector<std::add_pointer_t<SubscreenOpts()>> screens = *Ship::Enhancements::PauseMenu::GetSubscreens();
+                std::vector<std::add_pointer_t<SubscreenOpts()>> screens =
+                    *Ship::Enhancements::PauseMenu::GetSubscreens();
                 bool hasUpdate = false;
                 for (int i = 0; i < screens.size(); i++) {
                     std::string name = screens.at(i)().name;
@@ -343,9 +345,9 @@ void SohMenu::AddMenuEnhancements() {
                     }
                     ImGui::TableNextColumn();
                     if (UIWidgets::StateButton((name + "_up").c_str(), ICON_FA_ARROW_UP, ImVec2(25, 25),
-                        UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                                               UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
                         if (i != 0) {
-                            std::swap(screenOrder.at(i), screenOrder.at(i-1));
+                            std::swap(screenOrder.at(i), screenOrder.at(i - 1));
                         } else {
                             screenOrder.emplace_back(screenOrder.at(0));
                             screenOrder.erase(screenOrder.begin());
@@ -358,10 +360,10 @@ void SohMenu::AddMenuEnhancements() {
 
                     ImGui::SameLine();
                     if (UIWidgets::StateButton((name + "_down").c_str(), ICON_FA_ARROW_DOWN, ImVec2(25, 25),
-                        UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                                               UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
 
-                        if (i < screenOrder.size()-1) {
-                            std::swap(screenOrder.at(i), screenOrder.at(i+1));
+                        if (i < screenOrder.size() - 1) {
+                            std::swap(screenOrder.at(i), screenOrder.at(i + 1));
                         } else {
                             screenOrder.insert(screenOrder.begin(), screenOrder.at(i));
                             screenOrder.pop_back();
@@ -374,14 +376,14 @@ void SohMenu::AddMenuEnhancements() {
                     if (disabled) {
                         ImGui::SameLine();
                         if (UIWidgets::StateButton((name + "_delete").c_str(), ICON_FA_WINDOW_CLOSE, ImVec2(25, 25),
-                            UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                                                   UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
                             auto index = std::find(screenOrder.begin(), screenOrder.end(), name);
                             screenOrder.erase(index);
                             Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
                         }
                     }
                 }
-            ImGui::EndTable();
+                ImGui::EndTable();
             }
         });
     path.column = SECTION_COLUMN_2;

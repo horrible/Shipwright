@@ -2998,7 +2998,6 @@ typedef enum {
     // - `*f32` (sFishOnHandLength)
     VB_SHOULD_CHECK_FOR_FISHING_RECORD,
 
-
     // #### `result`
     // ```c
     // true

@@ -15,104 +15,96 @@ extern SaveContext gSaveContext;
 }
 
 const std::unordered_set<s16> dungeonMaps{
-    SCENE_DEKU_TREE, SCENE_DODONGOS_CAVERN, SCENE_JABU_JABU,
-    SCENE_FOREST_TEMPLE, SCENE_FIRE_TEMPLE, SCENE_WATER_TEMPLE,
-    SCENE_SPIRIT_TEMPLE, SCENE_SHADOW_TEMPLE,
-    SCENE_BOTTOM_OF_THE_WELL, SCENE_ICE_CAVERN,
-    SCENE_DEKU_TREE_BOSS, SCENE_DODONGOS_CAVERN_BOSS,
-    SCENE_JABU_JABU_BOSS, SCENE_FOREST_TEMPLE_BOSS,
-    SCENE_FIRE_TEMPLE_BOSS, SCENE_WATER_TEMPLE_BOSS,
-    SCENE_SPIRIT_TEMPLE_BOSS, SCENE_SHADOW_TEMPLE_BOSS };
+    SCENE_DEKU_TREE,          SCENE_DODONGOS_CAVERN,    SCENE_JABU_JABU,        SCENE_FOREST_TEMPLE,
+    SCENE_FIRE_TEMPLE,        SCENE_WATER_TEMPLE,       SCENE_SPIRIT_TEMPLE,    SCENE_SHADOW_TEMPLE,
+    SCENE_BOTTOM_OF_THE_WELL, SCENE_ICE_CAVERN,         SCENE_DEKU_TREE_BOSS,   SCENE_DODONGOS_CAVERN_BOSS,
+    SCENE_JABU_JABU_BOSS,     SCENE_FOREST_TEMPLE_BOSS, SCENE_FIRE_TEMPLE_BOSS, SCENE_WATER_TEMPLE_BOSS,
+    SCENE_SPIRIT_TEMPLE_BOSS, SCENE_SHADOW_TEMPLE_BOSS
+};
 
 #define CVAR_SUBSCREEN_NAME CVAR_ENHANCEMENT("EnableReplaceSubscreen")
-#define CVAR_SUBSCREEN_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_NAME, 0)
+#define CVAR_SUBSCREEN_ACTIVE (bool)CVarGetInteger(CVAR_SUBSCREEN_NAME, 0)
 
 #define CVAR_SUBSCREEN_TRACKER_MISC_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableMiscItemTrackerSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_MISC_NAME, 0)
+#define CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE (bool)CVarGetInteger(CVAR_SUBSCREEN_TRACKER_MISC_NAME, 0)
 
-SubscreenOpts ItemSubscreenOpts() { //PAUSE_ITEM 0 - Item Subscreen
-    if (gPlayState ==  nullptr) {
+SubscreenOpts ItemSubscreenOpts() { // PAUSE_ITEM 0 - Item Subscreen
+    if (gPlayState == nullptr) {
         return SubscreenOpts{ "Item" };
     }
     return SubscreenOpts{
         "Item",
         AssumeGlobal(KaleidoScope_DrawItemSelect),
-        (void *) sScreenTransitionTexs[PAUSE_ITEM][gSaveContext.language],
+        (void*)sScreenTransitionTexs[PAUSE_ITEM][gSaveContext.language],
         gPlayState->pauseCtx.itemPageVtx,
-        (void **) sSelectItemTexs[gSaveContext.language],
+        (void**)sSelectItemTexs[gSaveContext.language],
         false,
         PAUSE_ITEM,
         false
-        //item screen draws its own cursor
+        // item screen draws its own cursor
     };
 }
 
 SubscreenOpts MapSubscreenOpts() { // PAUSE_MAP
-    if (gPlayState ==  nullptr) {
+    if (gPlayState == nullptr) {
         return SubscreenOpts{ "Map" };
     }
-    return SubscreenOpts{
-        "Map",
-        AssumeGlobal(dungeonMaps.count(gPlayState->sceneNum) > 0 ? KaleidoScope_DrawDungeonMap : KaleidoScope_DrawWorldMap),
-        (void *) sScreenTransitionTexs[PAUSE_MAP][gSaveContext.language],
-        gPlayState->pauseCtx.mapPageVtx,
-        (void **) sMapTexs[gSaveContext.language],
-        true,
-        PAUSE_MAP,
-        false,
-        (bool) ((dungeonMaps.count(gPlayState->sceneNum) > 0) && CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, gSaveContext.mapIndex)),
-        AssumeGlobal(PauseMapMark_Draw)
-    };
+    return SubscreenOpts{ "Map",
+                          AssumeGlobal(dungeonMaps.count(gPlayState->sceneNum) > 0 ? KaleidoScope_DrawDungeonMap
+                                                                                   : KaleidoScope_DrawWorldMap),
+                          (void*)sScreenTransitionTexs[PAUSE_MAP][gSaveContext.language],
+                          gPlayState->pauseCtx.mapPageVtx,
+                          (void**)sMapTexs[gSaveContext.language],
+                          true,
+                          PAUSE_MAP,
+                          false,
+                          (bool)((dungeonMaps.count(gPlayState->sceneNum) > 0) &&
+                                 CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, gSaveContext.mapIndex)),
+                          AssumeGlobal(PauseMapMark_Draw) };
 }
 
-SubscreenOpts QuestSubscreenOpts() { //PAUSE_QUEST
-    if (gPlayState ==  nullptr) {
+SubscreenOpts QuestSubscreenOpts() { // PAUSE_QUEST
+    if (gPlayState == nullptr) {
         return SubscreenOpts{ "Quest" };
     }
-    return SubscreenOpts{
-        "Quest",
-        AssumeGlobal(KaleidoScope_DrawQuestStatus),
-        (void *) sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
-        gPlayState->pauseCtx.questPageVtx,
-        (void **) sQuestStatusTexs[gSaveContext.language],
-        true,
-        PAUSE_QUEST,
-        G_TF_BILERP
-    };
+    return SubscreenOpts{ "Quest",
+                          AssumeGlobal(KaleidoScope_DrawQuestStatus),
+                          (void*)sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
+                          gPlayState->pauseCtx.questPageVtx,
+                          (void**)sQuestStatusTexs[gSaveContext.language],
+                          true,
+                          PAUSE_QUEST,
+                          G_TF_BILERP };
 }
 
-//not technically vanilla but /shrug close enough
-//normally set to show in place of PAUSE_QUEST when randoQuestMode is set
-SubscreenOpts MiscCollectiblesSubscreenOpts() { //PAUSE_QUEST
-    if (gPlayState ==  nullptr) {
+// not technically vanilla but /shrug close enough
+// normally set to show in place of PAUSE_QUEST when randoQuestMode is set
+SubscreenOpts MiscCollectiblesSubscreenOpts() { // PAUSE_QUEST
+    if (gPlayState == nullptr) {
         return SubscreenOpts{ "Misc Collectibles" };
     }
-    return SubscreenOpts{
-        "Misc Collectibles",
-        AssumeGlobal(RandoKaleido_DrawMiscCollectibles),
-        (void *) sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
-        gPlayState->pauseCtx.saveVtx,
-        (void **) sGameOverTexs,
-        false,
-        PAUSE_QUEST,
-        G_TF_BILERP
-    };
+    return SubscreenOpts{ "Misc Collectibles",
+                          AssumeGlobal(RandoKaleido_DrawMiscCollectibles),
+                          (void*)sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
+                          gPlayState->pauseCtx.saveVtx,
+                          (void**)sGameOverTexs,
+                          false,
+                          PAUSE_QUEST,
+                          G_TF_BILERP };
 }
 
-SubscreenOpts EquipSubscreenOpts() { //PAUSE_EQUIP
-    if (gPlayState ==  nullptr) {
+SubscreenOpts EquipSubscreenOpts() { // PAUSE_EQUIP
+    if (gPlayState == nullptr) {
         return SubscreenOpts{ "Equipment" };
     }
-    return SubscreenOpts{
-        "Equipment",
-        AssumeGlobal(KaleidoScope_DrawEquipment),
-        (void *) sScreenTransitionTexs[PAUSE_EQUIP][gSaveContext.language],
-        gPlayState->pauseCtx.equipPageVtx,
-        (void **) sEquipmentTexs[gSaveContext.language],
-        true,
-        PAUSE_EQUIP,
-        false
-    };
+    return SubscreenOpts{ "Equipment",
+                          AssumeGlobal(KaleidoScope_DrawEquipment),
+                          (void*)sScreenTransitionTexs[PAUSE_EQUIP][gSaveContext.language],
+                          gPlayState->pauseCtx.equipPageVtx,
+                          (void**)sEquipmentTexs[gSaveContext.language],
+                          true,
+                          PAUSE_EQUIP,
+                          false };
 }
 
 void EnableVanillaSubscreens() {
@@ -123,7 +115,7 @@ void EnableVanillaSubscreens() {
         Ship::Enhancements::PauseMenu::AddSubscreen(ItemSubscreenOpts);
         if ((gPlayState == nullptr || IS_RANDO) && CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
             Ship::Enhancements::PauseMenu::AddSubscreen(MiscCollectiblesSubscreenOpts);
-        } else if(!CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
+        } else if (!CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
             Ship::Enhancements::PauseMenu::RemoveSubscreen(MiscCollectiblesSubscreenOpts);
         }
     } else {
@@ -139,11 +131,8 @@ void EnableVanillaSubscreens() {
 void RegisterVanillaSubscreens() {
     EnableVanillaSubscreens();
 
-    COND_HOOK(OnLoadFile, CVAR_SUBSCREEN_ACTIVE, [](int32_t) {
-        EnableVanillaSubscreens();
-    });
-
+    COND_HOOK(OnLoadFile, CVAR_SUBSCREEN_ACTIVE, [](int32_t) { EnableVanillaSubscreens(); });
 }
 
-static RegisterShipInitFunc registerVanillaSubscreens(RegisterVanillaSubscreens, { CVAR_SUBSCREEN_NAME, CVAR_SUBSCREEN_TRACKER_MISC_NAME });
-
+static RegisterShipInitFunc registerVanillaSubscreens(RegisterVanillaSubscreens,
+                                                      { CVAR_SUBSCREEN_NAME, CVAR_SUBSCREEN_TRACKER_MISC_NAME });

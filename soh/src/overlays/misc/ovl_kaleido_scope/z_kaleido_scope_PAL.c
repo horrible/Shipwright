@@ -1603,7 +1603,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                 gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
                 POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->itemPageVtx,
-                                                            sSelectItemTexs[gSaveContext.language]);
+                                                              sSelectItemTexs[gSaveContext.language]);
 
                 KaleidoScope_DrawItemSelect(play);
             }
@@ -1620,7 +1620,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                 gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
                 POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->equipPageVtx,
-                                                            sEquipmentTexs[gSaveContext.language]);
+                                                              sEquipmentTexs[gSaveContext.language]);
 
                 KaleidoScope_DrawEquipment(play);
             }
@@ -1642,7 +1642,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                     RandoKaleido_DrawMiscCollectibles(play);
                 } else {
                     POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->questPageVtx,
-                                                                sQuestStatusTexs[gSaveContext.language]);
+                                                                  sQuestStatusTexs[gSaveContext.language]);
                     KaleidoScope_DrawQuestStatus(play, gfxCtx);
                 }
             }
@@ -1688,7 +1688,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                     gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
                     POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->itemPageVtx,
-                                                                sSelectItemTexs[gSaveContext.language]);
+                                                                  sSelectItemTexs[gSaveContext.language]);
 
                     KaleidoScope_DrawItemSelect(play);
                     break;
@@ -1701,8 +1701,8 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
 
                     gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
-                    POLY_OPA_DISP =
-                        KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->mapPageVtx, sMapTexs[gSaveContext.language]);
+                    POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->mapPageVtx,
+                                                                  sMapTexs[gSaveContext.language]);
 
                     if (sInDungeonScene) {
                         KaleidoScope_DrawDungeonMap(play, gfxCtx);
@@ -1737,7 +1737,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                         RandoKaleido_DrawMiscCollectibles(play);
                     } else {
                         POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->questPageVtx,
-                                                                    sQuestStatusTexs[gSaveContext.language]);
+                                                                      sQuestStatusTexs[gSaveContext.language]);
                         KaleidoScope_DrawQuestStatus(play, gfxCtx);
                     }
 
@@ -1755,7 +1755,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                     gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
                     POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, pauseCtx->equipPageVtx,
-                                                                sEquipmentTexs[gSaveContext.language]);
+                                                                  sEquipmentTexs[gSaveContext.language]);
 
                     KaleidoScope_DrawEquipment(play);
 
@@ -3534,7 +3534,8 @@ void KaleidoScope_Draw(PlayState* play) {
 
         KaleidoScope_SetView(pauseCtx, 0.0f, 0.0f, 64.0f);
 
-        if (!((pauseCtx->state >= 8) && (pauseCtx->state <= 0x11)) && !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_DrawInfoPanel)) {
+        if (!((pauseCtx->state >= 8) && (pauseCtx->state <= 0x11)) &&
+            !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_DrawInfoPanel)) {
             KaleidoScope_DrawInfoPanel(play);
         }
     }
@@ -3868,7 +3869,8 @@ void KaleidoScope_Update(PlayState* play) {
             KaleidoScope_UpdateCursorSize(&play->pauseCtx);
         }
 
-        if (pauseCtx->state == 6 && !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_UpdateNamePanel)) {
+        if (pauseCtx->state == 6 &&
+            !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_UpdateNamePanel)) {
             KaleidoScope_UpdateNamePanel(play);
         }
     }
@@ -4259,7 +4261,8 @@ void KaleidoScope_Update(PlayState* play) {
         case 5:
             pauseCtx->alpha += (u16)(255 / (WREG(6) + WREG(4)));
             func_808265BC(play);
-            if (pauseCtx->state == 6 && !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_UpdateNamePanel)) {
+            if (pauseCtx->state == 6 &&
+                !GameInteractor_Should(VB_CHANGE_SUBSCREEN_INFO_PANEL, false, &KaleidoScope_UpdateNamePanel)) {
                 KaleidoScope_UpdateNamePanel(play);
             }
             break;
