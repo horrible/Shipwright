@@ -121,7 +121,7 @@ void EnableVanillaSubscreens() {
         Ship::Enhancements::PauseMenu::AddSubscreen(QuestSubscreenOpts);
         Ship::Enhancements::PauseMenu::AddSubscreen(EquipSubscreenOpts);
         Ship::Enhancements::PauseMenu::AddSubscreen(ItemSubscreenOpts);
-        if (IS_RANDO && CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
+        if ((gPlayState == nullptr || IS_RANDO) && CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
             Ship::Enhancements::PauseMenu::AddSubscreen(MiscCollectiblesSubscreenOpts);
         } else if(!CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
             Ship::Enhancements::PauseMenu::RemoveSubscreen(MiscCollectiblesSubscreenOpts);

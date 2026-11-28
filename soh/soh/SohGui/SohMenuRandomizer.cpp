@@ -844,7 +844,7 @@ void SohMenu::AddMenuRandomizer() {
         .PreFunc([](WidgetInfo& info) {
             if (CVarGetInteger(CVAR_ENHANCEMENT("EnableReplaceSubscreen"), 0) == 0) {
                 info.options->disabled = true;
-                info.options->disabledTooltip = "Must use the replacement menu drawing for this to be possible.";
+                info.options->disabledTooltip = "Must use the menu draw replacement for this to be possible.";
             } });
 
     AddWidget(path, "Popout Item Tracker Settings", WIDGET_WINDOW_BUTTON)

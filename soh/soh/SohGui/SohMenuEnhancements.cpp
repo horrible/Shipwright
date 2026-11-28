@@ -313,19 +313,24 @@ void SohMenu::AddMenuEnhancements() {
                 ImGui::TableHeadersRow();
                 std::set<std::string> enabled;
                 std::vector<std::add_pointer_t<SubscreenOpts()>> screens = *Ship::Enhancements::PauseMenu::GetSubscreens();
+                bool hasUpdate = false;
                 for (int i = 0; i < screens.size(); i++) {
                     std::string name = screens.at(i)().name;
                     enabled.emplace(name);
                     if (std::find(screenOrder.begin(), screenOrder.end(), name) != screenOrder.end()) {
                         continue;
                     }
+                    hasUpdate = true;
                     screenOrder.emplace_back(name);
                 }
-                Ship::Context::GetRawInstance()->GetConfig()->Save(); //save with the added subscreens
-                for (int i = 0; i < screenOrder.size(); i++) {
+                if (hasUpdate) {
+                    Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                }
+                std::vector<std::string> screenDisplay = screenOrder;
+                for (int i = 0; i < screenDisplay.size(); i++) {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    std::string name = screenOrder.at(i);
+                    std::string name = screenDisplay.at(i);
                     bool disabled = enabled.count(name) == 0;
                     ImGui::Text(name.c_str());
                     if (disabled) {
@@ -337,39 +342,34 @@ void SohMenu::AddMenuEnhancements() {
                         }
                     }
                     ImGui::TableNextColumn();
-                    if (i == 0) {
-                        ImGui::BeginDisabled();
-                    }
                     if (UIWidgets::StateButton((name + "_up").c_str(), ICON_FA_ARROW_UP, ImVec2(25, 25),
                         UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
                         if (i != 0) {
                             std::swap(screenOrder.at(i), screenOrder.at(i-1));
-                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
-                            if (!disabled) {
-                                Ship::Enhancements::PauseMenu::OrderSubscreens();
-                            }
+                        } else {
+                            screenOrder.emplace_back(screenOrder.at(0));
+                            screenOrder.erase(screenOrder.begin());
                         }
-                    }
-                    if (i == 0) {
-                        ImGui::EndDisabled();
+                        Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        if (!disabled) {
+                            Ship::Enhancements::PauseMenu::OrderSubscreens();
+                        }
                     }
 
                     ImGui::SameLine();
-                    if (i >= screenOrder.size()-1) {
-                        ImGui::BeginDisabled();
-                    }
                     if (UIWidgets::StateButton((name + "_down").c_str(), ICON_FA_ARROW_DOWN, ImVec2(25, 25),
                         UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+
                         if (i < screenOrder.size()-1) {
                             std::swap(screenOrder.at(i), screenOrder.at(i+1));
-                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
-                            if (!disabled) {
-                                Ship::Enhancements::PauseMenu::OrderSubscreens();
-                            }
+                        } else {
+                            screenOrder.insert(screenOrder.begin(), screenOrder.at(i));
+                            screenOrder.pop_back();
                         }
-                    }
-                    if (i >= screenOrder.size()-1) {
-                        ImGui::EndDisabled();
+                        Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        if (!disabled) {
+                            Ship::Enhancements::PauseMenu::OrderSubscreens();
+                        }
                     }
                     if (disabled) {
                         ImGui::SameLine();
