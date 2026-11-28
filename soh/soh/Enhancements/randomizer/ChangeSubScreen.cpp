@@ -6,12 +6,21 @@
 #include "soh/cvar_prefixes.h"
 #include "soh/frame_interpolation.h"
 #include "soh/ShipInit.hpp"
-#include "SubScreenKaleidoTexs.h"
+#include "SubScreenKaleidoHelp.h"
 #include "ChangeSubScreen.h"
+#include "soh/config/ConfigUpdaters.h"
+#include "soh/Enhancements/FileSelectEnhancements.h"
+#include <soh/OTRGlobals.h>
+#include "soh/Enhancements/randomizer/SeedContext.h"
+#include <ship/Context.h>
+#include <soh/ResourceManagerHelpers.h>
+#include "soh/SohGui/SohMenu.h"
+#include "soh/SohGui/SohGui.hpp"
+#include "soh/SohGui/UIWidgets.hpp"
+#include <algorithm>
 
 extern "C" {
 #include "src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope.h"
-#include <algorithm>
 extern "C" Gfx* KaleidoScope_DrawPageSections(Gfx* gfx, Vtx* vertices, void** textures);
 extern "C" void KaleidoScope_UpdateNamePanel(PlayState* play);
 extern PlayState* gPlayState;
@@ -39,13 +48,68 @@ extern SaveContext gSaveContext;
 #define CVAR_SUBSCREEN_TRACKER_LEGACY_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableMiscCollectiblesSubscreen")
 #define CVAR_SUBSCREEN_TRACKER_LEGACY_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_LEGACY_NAME, 0) */
 
-static SubScreenOpts activeSubScreens[4];
-static std::vector<std::add_pointer_t<SubScreenOpts()>> screens; //this code assumes that screens.size() will be 4 at a minimum, so if you change it to be less, keep that in mind.
-static u16 defaultIndex = 2;
+static SubscreenOpts activeSubscreens[4];
+static std::vector<std::add_pointer_t<SubscreenOpts()>> screens; //this code assumes that screens.size() will be 4 at a minimum, so if you change it to be less, keep that in mind.
 static s32 activeIndex; //index = screen index, vanilla starts on PAUSE_EQUIP (page 3)
 static u16 activePage; //page = 0-3 active face saved from previous frame
 
-void DrawSubScreenAtPage (u16 drawPage, SubScreenOpts opts) {
+namespace Ship::Enhancements::PauseMenu {
+
+    std::vector<std::add_pointer_t<SubscreenOpts()>>* GetSubscreens() {
+        return &screens;
+    }
+
+    bool OrderSubscreens() {
+        auto config = Ship::Context::GetRawInstance()->GetConfig()->GetNestedJson();
+        if (config.find("Subscreens") == config.end() || !config.at("Subscreens").is_array()) {
+            return false;
+        } else {
+            std::vector<std::string> screenOrder = config.at("Subscreens");
+            s32 offset = 0;
+            for (int i = 0; i < screenOrder.size(); i++) {
+                bool absent = true;
+                for (std::add_pointer_t<SubscreenOpts()> screen : screens) {
+                    if (screen().name == screenOrder.at(i)) {
+                        SwapSubscreen(i + offset, screen);
+                        absent = false;
+                        break;
+                    }
+                }
+                offset-=absent;
+            }
+            return (offset * -1) != screenOrder.size();
+        }
+    }
+
+    bool SwapSubscreen(int pos, std::add_pointer_t<SubscreenOpts()> screen) {
+        auto index = std::find(screens.begin(), screens.end(), screen);
+        if (index != screens.end()) {
+            iter_swap(screens.begin() + pos, index);
+            return true;
+        }
+        return false;
+    }
+
+    bool AddSubscreen(std::add_pointer_t<SubscreenOpts()> screen) {
+        auto index = std::find(screens.begin(), screens.end(), screen);
+        if (index == screens.end()) {
+            screens.emplace_back(screen);
+            return true;
+        }
+        return false;
+    }
+
+    bool RemoveSubscreen(std::add_pointer_t<SubscreenOpts()> screen) {
+        auto index = std::find(screens.begin(), screens.end(), screen);
+        if (index != screens.end()) {
+            screens.erase(index);
+            return true;
+        }
+        return false;
+    }
+}
+
+void DrawSubscreenAtPage (u16 drawPage, SubscreenOpts opts) {
         PauseContext* pauseCtx = &gPlayState->pauseCtx;
         OPEN_DISPS(gPlayState->state.gfxCtx);
         gDPPipeSync(OVERLAY_DISP++);
@@ -83,9 +147,8 @@ void DrawSubScreenAtPage (u16 drawPage, SubScreenOpts opts) {
                 break;
         }
         gSPMatrix(POLY_OPA_DISP++, MATRIX_NEWMTX(gPlayState->state.gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-        POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, opts.bgVtx.value_or(gPlayState->pauseCtx.saveVtx), opts.contentTex.value_or((void **) sGameOverTexs));
-        //opts.bgVtx  != nullptr ? opts.bgVtx : ,
-        //opts.contentTex != nullptr ? opts.contentTex : (void **) sGameOverTexs
+        POLY_OPA_DISP = KaleidoScope_DrawPageSections(POLY_OPA_DISP, opts.bgVtx.value_or(gPlayState->pauseCtx.saveVtx), opts.titleTex.value_or((void **) sGameOverTexs));
+
         //for vanilla screens, override pageIndex to have functions display correctly
         u16 displayedPage = pauseCtx->pageIndex;
         if (opts.vanillaIndex <= 3) {
@@ -99,7 +162,6 @@ void DrawSubScreenAtPage (u16 drawPage, SubScreenOpts opts) {
         }
         //some vanilla functions need a second function call for cursor or compass functions
         if (opts.runPostDraw) {
-            //todo - next two lines only occur in the draw map flow, but don't seem to cause problems for equip & quest cursors
             Gfx_SetupDL_42Opa(gPlayState->state.gfxCtx);
             gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
             opts.postDrawFunc();
@@ -107,71 +169,17 @@ void DrawSubScreenAtPage (u16 drawPage, SubScreenOpts opts) {
         if (opts.vanillaIndex <= 3) {
             pauseCtx->pageIndex = displayedPage;
         }
-        activeSubScreens[drawPage] = opts;
+        activeSubscreens[drawPage] = opts;
 
         CLOSE_DISPS(gPlayState->state.gfxCtx);
 }
 
-//overload wrapper to assume globally available parameters to normalize expected signature
-std::function<void()> AssumeGlobal(void (*wrappedFunc)(PlayState*, GraphicsContext *gfxCtx)) {
-    return [wrappedFunc](void) {
-        wrappedFunc(gPlayState, gPlayState->state.gfxCtx);
-    };
-}
-//overload wrapper to assume globally available parameters to normalize expected signature
-std::function<void()> AssumeGlobal(void (*wrappedFunc)(PlayState*, u16 pageIndex), u16 pageIndex) {
-    return [wrappedFunc, pageIndex](void) {
-        wrappedFunc(gPlayState, pageIndex);
-    };
-}
-
-//overload wrapper to assume globally available parameters to normalize expected signature
-std::function<void()> AssumeGlobal(void (*wrappedFunc)(PlayState*)) {
-    return [wrappedFunc]() {
-        wrappedFunc(gPlayState);
-    };
-}
-
-u16* GetDefaultIndex() {
-    return &defaultIndex;
-}
-
-std::vector<std::add_pointer_t<SubScreenOpts()>>* GetSubScreens(){
-    return &screens;
-}
-
-bool SwapSubScreen(int pos, std::add_pointer_t<SubScreenOpts()> screen) {
-    auto index = std::find(screens.begin(), screens.end(), screen);
-    if (index != screens.end()) {
-        iter_swap(screens.begin() + pos, index);
-        return true;
-    }
-    return false;
-}
-
-bool AddSubScreen(std::add_pointer_t<SubScreenOpts()> screen) {
-    auto index = std::find(screens.begin(), screens.end(), screen);
-    if (index == screens.end()) {
-        screens.emplace_back(screen);
-        return true;
-    }
-    return false;
-}
-
-bool RemoveSubScreen(std::add_pointer_t<SubScreenOpts()> screen) {
-    auto index = std::find(screens.begin(), screens.end(), screen);
-    if (index != screens.end()) {
-        screens.erase(index);
-        return true;
-    }
-    return false;
-}
-
-void RegisterChangeSubScreen() {
+void RegisterChangeSubscreen() {
 
     COND_HOOK(OnLoadFile, CVAR_SUBSCREEN_ACTIVE, [](int32_t) {
-        activeIndex = defaultIndex;
-        activePage = defaultIndex % 4;
+        activeIndex = 3;
+        activePage = 3;
+        Ship::Enhancements::PauseMenu::OrderSubscreens();
     });
 
     COND_VB_SHOULD(VB_CHANGE_SUBSCREEN, CVAR_SUBSCREEN_ACTIVE, {
@@ -191,6 +199,7 @@ void RegisterChangeSubScreen() {
                 activeIndex = 0;
             }
             isIncrement = true;
+            activePage = pageIndex;
         } else if (pageIndex == activePage - 1 || (pageIndex == 3 && activePage == 0)) {
             if (activeIndex > 0) {
                 activeIndex--;
@@ -198,38 +207,36 @@ void RegisterChangeSubScreen() {
                 activeIndex = (s32) screens.size() - 1;
             }
             isIncrement = false;
+            activePage = pageIndex;
         }
 
-        //not sure why, but vanilla draws the active screen last and it sometimes bugs out if we don't do that too?
-        u16 curr = pageIndex;
+        //vanilla draws the active screen last, probably due to the item screen embedded cursor
         u16 next = (pageIndex + 1) % 4;
         u16 prev = (pageIndex + 3) % 4;
         u16 off =  (pageIndex + 2) % 4;
 
-        DrawSubScreenAtPage(prev, screens.at(activeIndex > 0 ? activeIndex - 1 : (s32) (screens.size() - 1))());
-        DrawSubScreenAtPage(next, screens.at(activeIndex < screens.size() - 1 ? activeIndex + 1 : 0)());
+        DrawSubscreenAtPage(prev, screens.at(activeIndex > 0 ? activeIndex - 1 : (s32) (screens.size() - 1))());
+        DrawSubscreenAtPage(next, screens.at(activeIndex < screens.size() - 1 ? activeIndex + 1 : 0)());
         if (isIncrement) {
-            DrawSubScreenAtPage(off, screens.at((activeIndex + 2) % screens.size())());
+            DrawSubscreenAtPage(off, screens.at((activeIndex + 2) % screens.size())());
         } else {
-            DrawSubScreenAtPage(off, screens.at((activeIndex + screens.size() - 2) % screens.size())());
+            DrawSubscreenAtPage(off, screens.at((activeIndex + screens.size() - 2) % screens.size())());
         }
-        DrawSubScreenAtPage(curr, screens.at(activeIndex)());
+        DrawSubscreenAtPage(pageIndex, screens.at(activeIndex)());
 
-        //most of the time this will just be setting it back to the same value. and that's good.
-        activePage = pageIndex;
     });
 
     //covers KaleidoScope_DrawInfoPanel and KaleidoScope_UpdateNamePanel.
     //this is responsible for the name panel, L & R button icons (and cursor on those as well i think?)
     COND_VB_SHOULD(VB_CHANGE_SUBSCREEN_INFO_PANEL, CVAR_SUBSCREEN_ACTIVE, {
 
-        if (gPlayState->pauseCtx.pageIndex != activeSubScreens[gPlayState->pauseCtx.pageIndex].vanillaIndex) {
+        if (gPlayState->pauseCtx.pageIndex != activeSubscreens[gPlayState->pauseCtx.pageIndex].vanillaIndex) {
             *should = true;
             void (*drawPanelFunc)(PlayState*) = va_arg(args, std::add_pointer_t<void(PlayState*)>);
             //retain vanilla functionality for vanilla screens
-            if (activeSubScreens[gPlayState->pauseCtx.pageIndex].vanillaIndex <= 3) {
+            if (activeSubscreens[gPlayState->pauseCtx.pageIndex].vanillaIndex <= 3) {
                 u16 displayedIndex = gPlayState->pauseCtx.pageIndex;
-                gPlayState->pauseCtx.pageIndex = activeSubScreens[displayedIndex].vanillaIndex;
+                gPlayState->pauseCtx.pageIndex = activeSubscreens[displayedIndex].vanillaIndex;
                 drawPanelFunc(gPlayState);
                 gPlayState->pauseCtx.pageIndex = displayedIndex;
             } else {
@@ -239,27 +246,25 @@ void RegisterChangeSubScreen() {
         }
     });
 
-    //this should is nested within VB_CHANGE_SUBSCREEN_NAME_PANEL, so we're pulling the activePage directly rather than whichever is simulated
+    //`should` nested within VB_CHANGE_SUBSCREEN_NAME_PANEL, use activePage directly
     COND_VB_SHOULD(VB_CHANGE_SUBSCREEN_INFO_LABEL_TEX, CVAR_SUBSCREEN_ACTIVE, {
         Gfx** gfx = va_arg(args, Gfx**);
         s16 cursorPos = gPlayState->pauseCtx.cursorSpecialPos;
-        //the adjacent names should always be accurate because we swap screens out when they're opposite to the active one
-        //it'd probably be more accurate to do based on the actual screens vector instead, but that's probably much slower
         if (cursorPos == PAUSE_CURSOR_PAGE_LEFT) {
             *should = true;
-            *gfx = KaleidoScope_QuadTextureIA8(*gfx, activeSubScreens[(activePage + 3) % 4].nameTex, 128, 16, 0);
+            *gfx = KaleidoScope_QuadTextureIA8(*gfx, activeSubscreens[(activePage + 3) % 4].nameTex, 128, 16, 0);
         } else if (cursorPos == PAUSE_CURSOR_PAGE_RIGHT) {
             *should = true;
-            *gfx = KaleidoScope_QuadTextureIA8(*gfx, activeSubScreens[(activePage + 1) % 4].nameTex, 128, 16, 0);
+            *gfx = KaleidoScope_QuadTextureIA8(*gfx, activeSubscreens[(activePage + 1) % 4].nameTex, 128, 16, 0);
         }
     });
 
     COND_VB_SHOULD(VB_SHOULD_DIM_BUTTON, CVAR_SUBSCREEN_ACTIVE, {
         PauseContext* pauseCtx = &gPlayState->pauseCtx;
         *should = false;
-        //if subscreen vanilla, then just dim based on index
-        if (activeSubScreens[pauseCtx->pageIndex].vanillaIndex < 4) {
-            switch (activeSubScreens[pauseCtx->pageIndex].vanillaIndex) {
+        //vanilla, dim based on index
+        if (activeSubscreens[pauseCtx->pageIndex].vanillaIndex < 4) {
+            switch (activeSubscreens[pauseCtx->pageIndex].vanillaIndex) {
                 case PAUSE_ITEM:
                 case PAUSE_EQUIP:
                     //cbtn
@@ -293,4 +298,4 @@ void RegisterChangeSubScreen() {
     });
 }
 
-static RegisterShipInitFunc registerChangeSubScreen(RegisterChangeSubScreen, { CVAR_SUBSCREEN_NAME });
+static RegisterShipInitFunc registerChangeSubscreen(RegisterChangeSubscreen, { CVAR_SUBSCREEN_NAME });

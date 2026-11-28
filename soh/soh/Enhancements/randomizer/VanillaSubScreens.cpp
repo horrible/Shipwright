@@ -1,25 +1,40 @@
 
+#include <unordered_set>
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
-#include "soh/cvar_prefixes.h"
 #include "soh/Enhancements/kaleido.h"
-#include "ChangeSubScreen.h"
+#include "soh/cvar_prefixes.h"
 #include "soh/ShipInit.hpp"
-#include "SubScreenKaleidoTexs.h"
+#include "ChangeSubScreen.h"
+#include "SubScreenKaleidoHelp.h"
 #include "libultraship/bridge/consolevariablebridge.h"
 
 extern "C" {
 #include "src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope.h"
 extern PlayState* gPlayState;
+extern SaveContext gSaveContext;
 }
+
+const std::unordered_set<s16> dungeonMaps{
+    SCENE_DEKU_TREE, SCENE_DODONGOS_CAVERN, SCENE_JABU_JABU,
+    SCENE_FOREST_TEMPLE, SCENE_FIRE_TEMPLE, SCENE_WATER_TEMPLE,
+    SCENE_SPIRIT_TEMPLE, SCENE_SHADOW_TEMPLE,
+    SCENE_BOTTOM_OF_THE_WELL, SCENE_ICE_CAVERN,
+    SCENE_DEKU_TREE_BOSS, SCENE_DODONGOS_CAVERN_BOSS,
+    SCENE_JABU_JABU_BOSS, SCENE_FOREST_TEMPLE_BOSS,
+    SCENE_FIRE_TEMPLE_BOSS, SCENE_WATER_TEMPLE_BOSS,
+    SCENE_SPIRIT_TEMPLE_BOSS, SCENE_SHADOW_TEMPLE_BOSS };
 
 #define CVAR_SUBSCREEN_NAME CVAR_ENHANCEMENT("EnableReplaceSubscreen")
 #define CVAR_SUBSCREEN_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_NAME, 0)
 
-SubScreenOpts ItemSubScreenOpts() { //PAUSE_ITEM 0 - Item Subscreen
+#define CVAR_SUBSCREEN_TRACKER_MISC_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableMiscItemTrackerSubscreen")
+#define CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_MISC_NAME, 0)
+
+SubscreenOpts ItemSubscreenOpts() { //PAUSE_ITEM 0 - Item Subscreen
     if (gPlayState ==  nullptr) {
-        return SubScreenOpts{ "Item" };
+        return SubscreenOpts{ "Item" };
     }
-    return SubScreenOpts{
+    return SubscreenOpts{
         "Item",
         AssumeGlobal(KaleidoScope_DrawItemSelect),
         (void *) sScreenTransitionTexs[PAUSE_ITEM][gSaveContext.language],
@@ -28,35 +43,33 @@ SubScreenOpts ItemSubScreenOpts() { //PAUSE_ITEM 0 - Item Subscreen
         false,
         PAUSE_ITEM,
         false
-    };
         //item screen draws its own cursor
+    };
 }
 
-SubScreenOpts MapSubScreenOpts() { // PAUSE_MAP 1 - Map Subscreen - can be both dungeon and world
+SubscreenOpts MapSubscreenOpts() { // PAUSE_MAP
     if (gPlayState ==  nullptr) {
-        return SubScreenOpts{ "Map" };
+        return SubscreenOpts{ "Map" };
     }
-    return SubScreenOpts{
+    return SubscreenOpts{
         "Map",
-        //todo - fix dungeon list
-        AssumeGlobal((gPlayState->sceneNum >= 0) && (gPlayState->sceneNum <= 24) ? KaleidoScope_DrawDungeonMap : KaleidoScope_DrawWorldMap),
+        AssumeGlobal(dungeonMaps.count(gPlayState->sceneNum) > 0 ? KaleidoScope_DrawDungeonMap : KaleidoScope_DrawWorldMap),
         (void *) sScreenTransitionTexs[PAUSE_MAP][gSaveContext.language],
         gPlayState->pauseCtx.mapPageVtx,
         (void **) sMapTexs[gSaveContext.language],
         true,
         PAUSE_MAP,
         false,
-        (bool) ((gPlayState->sceneNum >= 0) && (gPlayState->sceneNum <= 24) && CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, gSaveContext.mapIndex)),
+        (bool) ((dungeonMaps.count(gPlayState->sceneNum) > 0) && CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, gSaveContext.mapIndex)),
         AssumeGlobal(PauseMapMark_Draw)
     };
 }
 
-// has an existing override see below.
-SubScreenOpts QuestSubScreenOpts() { //PAUSE_QUEST 2 - Quest Item Subscreen
+SubscreenOpts QuestSubscreenOpts() { //PAUSE_QUEST
     if (gPlayState ==  nullptr) {
-        return SubScreenOpts{ "Quest" };
+        return SubscreenOpts{ "Quest" };
     }
-    return SubScreenOpts{
+    return SubscreenOpts{
         "Quest",
         AssumeGlobal(KaleidoScope_DrawQuestStatus),
         (void *) sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
@@ -69,31 +82,30 @@ SubScreenOpts QuestSubScreenOpts() { //PAUSE_QUEST 2 - Quest Item Subscreen
 }
 
 //not technically vanilla but /shrug close enough
-// when this reimpl is disabled, this screen shows in place of PAUSE_QUEST when randoQuestMode is set
-SubScreenOpts MiscCollectiblesSubScreenOpts() { //PAUSE_QUEST 2 - Quest Item Subscreen
+//normally set to show in place of PAUSE_QUEST when randoQuestMode is set
+SubscreenOpts MiscCollectiblesSubscreenOpts() { //PAUSE_QUEST
     if (gPlayState ==  nullptr) {
-        return SubScreenOpts{ "Misc Collectibles" };
+        return SubscreenOpts{ "Misc Collectibles" };
     }
-    return SubScreenOpts{
+    return SubscreenOpts{
         "Misc Collectibles",
         AssumeGlobal(RandoKaleido_DrawMiscCollectibles),
         (void *) sScreenTransitionTexs[PAUSE_QUEST][gSaveContext.language],
         gPlayState->pauseCtx.saveVtx,
-        (void **) sGameOverTexs, //not language dependent?
+        (void **) sGameOverTexs,
         false,
         PAUSE_QUEST,
         G_TF_BILERP
     };
 }
 
-SubScreenOpts EquipSubScreenOpts() { //PAUSE_EQUIP 3 - Equipment Subscreen
+SubscreenOpts EquipSubscreenOpts() { //PAUSE_EQUIP
     if (gPlayState ==  nullptr) {
-        return SubScreenOpts{ "Equipment" };
+        return SubscreenOpts{ "Equipment" };
     }
-    return SubScreenOpts{
+    return SubscreenOpts{
         "Equipment",
         AssumeGlobal(KaleidoScope_DrawEquipment),
-        //(u16) ((gPlayState->pauseCtx.pageIndex + 4 - index + PAUSE_EQUIP) % 4),
         (void *) sScreenTransitionTexs[PAUSE_EQUIP][gSaveContext.language],
         gPlayState->pauseCtx.equipPageVtx,
         (void **) sEquipmentTexs[gSaveContext.language],
@@ -103,32 +115,35 @@ SubScreenOpts EquipSubScreenOpts() { //PAUSE_EQUIP 3 - Equipment Subscreen
     };
 }
 
-void EnableVanillaSubScreens() {
+void EnableVanillaSubscreens() {
     if (CVAR_SUBSCREEN_ACTIVE) {
-        AddSubScreen(MapSubScreenOpts);
-        AddSubScreen(QuestSubScreenOpts);
-        AddSubScreen(EquipSubScreenOpts);
-        AddSubScreen(ItemSubScreenOpts);
-        if (IS_RANDO) {
-            AddSubScreen(MiscCollectiblesSubScreenOpts);
+        Ship::Enhancements::PauseMenu::AddSubscreen(MapSubscreenOpts);
+        Ship::Enhancements::PauseMenu::AddSubscreen(QuestSubscreenOpts);
+        Ship::Enhancements::PauseMenu::AddSubscreen(EquipSubscreenOpts);
+        Ship::Enhancements::PauseMenu::AddSubscreen(ItemSubscreenOpts);
+        if (IS_RANDO && CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
+            Ship::Enhancements::PauseMenu::AddSubscreen(MiscCollectiblesSubscreenOpts);
+        } else if(!CVAR_SUBSCREEN_TRACKER_MISC_ACTIVE) {
+            Ship::Enhancements::PauseMenu::RemoveSubscreen(MiscCollectiblesSubscreenOpts);
         }
     } else {
-        RemoveSubScreen(MapSubScreenOpts);
-        RemoveSubScreen(QuestSubScreenOpts);
-        RemoveSubScreen(EquipSubScreenOpts);
-        RemoveSubScreen(ItemSubScreenOpts);
-        RemoveSubScreen(MiscCollectiblesSubScreenOpts);
+        Ship::Enhancements::PauseMenu::RemoveSubscreen(MapSubscreenOpts);
+        Ship::Enhancements::PauseMenu::RemoveSubscreen(QuestSubscreenOpts);
+        Ship::Enhancements::PauseMenu::RemoveSubscreen(EquipSubscreenOpts);
+        Ship::Enhancements::PauseMenu::RemoveSubscreen(ItemSubscreenOpts);
+        Ship::Enhancements::PauseMenu::RemoveSubscreen(MiscCollectiblesSubscreenOpts);
     }
+    Ship::Enhancements::PauseMenu::OrderSubscreens();
 }
 
-void RegisterVanillaSubScreens() {
-    EnableVanillaSubScreens();
+void RegisterVanillaSubscreens() {
+    EnableVanillaSubscreens();
 
     COND_HOOK(OnLoadFile, CVAR_SUBSCREEN_ACTIVE, [](int32_t) {
-        EnableVanillaSubScreens();
+        EnableVanillaSubscreens();
     });
 
 }
 
-static RegisterShipInitFunc registerVanillaSubScreens(RegisterVanillaSubScreens, { CVAR_SUBSCREEN_NAME });
+static RegisterShipInitFunc registerVanillaSubscreens(RegisterVanillaSubscreens, { CVAR_SUBSCREEN_NAME, CVAR_SUBSCREEN_TRACKER_MISC_NAME });
 

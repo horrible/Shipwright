@@ -1,4 +1,5 @@
 ﻿#include "SohMenu.h"
+#include "soh/config/ConfigUpdaters.h"
 #include <soh/Enhancements/enhancementTypes.h>
 #include "soh/Enhancements/SwitchAge.h"
 #include "soh/Enhancements/AdultMasks.h"
@@ -16,6 +17,9 @@
 #include "soh/ShipInit.hpp"
 #include "soh/Enhancements/randomizer/ChangeSubScreen.h"
 #include "UIWidgets.hpp"
+#include "soh/SohGui/SohMenu.h"
+#include "soh/SohGui/SohGui.hpp"
+#include "soh/SohGui/UIWidgets.hpp"
 
 extern "C" {
 #include "functions.h"
@@ -298,43 +302,87 @@ void SohMenu::AddMenuEnhancements() {
         .PreFunc([](WidgetInfo& info) {
             info.isHidden = CVarGetInteger(CVAR_ENHANCEMENT("EnableReplaceSubscreen"), 0) == 0;
         }).CustomFunction([](WidgetInfo& info) {
-            if (ImGui::BeginTable("ReplaceSubscreenOrder", 5)) {
-                    //ImGui::TableSetupColumn("#");
-                    ImGui::TableSetupColumn("##isDefaultPage");
-                    ImGui::TableSetupColumn("Subscreen");
-                    ImGui::TableSetupColumn("Sort");
-                    //ImGui::TableSetupColumn("Enabled");
-                    ImGui::TableHeadersRow();
-                    u16* defaultIndex = GetDefaultIndex();
-                    bool isEnabled = true;
-                    //todo - add to ship json, read from ship json, persist to ship json, use order from ship json to format on load. maybe an apply button in-game to do it then too
-                    std::vector<std::add_pointer_t<SubScreenOpts()>> screens = *GetSubScreens();
-                    for (int i = 0; i < screens.size(); i++) {
-                        ImGui::TableNextRow();
-                        ImGui::TableNextColumn();
-                        std::string name = screens.at(i)().name;
-                        std::string label = "##" + name + "SubscreenEnabled";
-                        //ImGui::Text("%d", i+1); //bold if default
-                        ImGui::TableNextColumn();
-                        ImGui::Text(i == *defaultIndex ? "(o)" : "(_)"); //todo replace with radio button for "default"
-                        ImGui::TableNextColumn();
-                        ImGui::Text("%s", name.c_str()); //bold if default
-                        ImGui::TableNextColumn();
-                        ImGui::Text(i == 0 ? "[x]" : "[^]");
-                        ImGui::SameLine();
-                        ImGui::Text(i == screens.size()-1 ? "[x]" : "[v]");
-                        //add up button (disabled if first), down button (disabled if last) to move entry up/down
-                        ImGui::TableNextColumn();
-                        //ImGui::Checkbox(label.c_str(), CVAR_ENHANCEMENT("EnableReplaceSubscreen"));
-                        //UIWidgets::CVarCheckbox(label.c_str(), CVAR_ENHANCEMENT("EnableReplaceSubscreen"));
-/*                         UIWidgets::CVarCheckbox(
-                                label.c_str(), //need to link per-screen
-                                CVAR_ENHANCEMENT("EnableReplaceSubscreen"),
-                                CheckboxOptions().Tooltip("Speak to Navi with L but enter First-Person Camera with C-Up.")); */
-                        //display cvar checkbox & label for this screen so they can be turned on/off in one spot
-                    }
-                    ImGui::EndTable();
+            if (ImGui::BeginTable("ReplaceSubscreenOrder", 2)) {
+                auto config = Ship::Context::GetRawInstance()->GetConfig()->GetNestedJson();
+                if (config.find("Subscreens") == config.end() || !config.at("Subscreens").is_array()) {
+                    config["Subscreens"] = nlohmann::json::array();
                 }
+                std::vector<std::string> screenOrder = config.at("Subscreens");
+                ImGui::TableSetupColumn("Subscreen", ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn("Sort");
+                ImGui::TableHeadersRow();
+                std::set<std::string> enabled;
+                std::vector<std::add_pointer_t<SubscreenOpts()>> screens = *Ship::Enhancements::PauseMenu::GetSubscreens();
+                for (int i = 0; i < screens.size(); i++) {
+                    std::string name = screens.at(i)().name;
+                    enabled.emplace(name);
+                    if (std::find(screenOrder.begin(), screenOrder.end(), name) != screenOrder.end()) {
+                        continue;
+                    }
+                    screenOrder.emplace_back(name);
+                }
+                Ship::Context::GetRawInstance()->GetConfig()->Save(); //save with the added subscreens
+                for (int i = 0; i < screenOrder.size(); i++) {
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    std::string name = screenOrder.at(i);
+                    bool disabled = enabled.count(name) == 0;
+                    ImGui::Text(name.c_str());
+                    if (disabled) {
+                        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(55, 55, 55, 155));
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::BeginTooltip();
+                            ImGui::Text("Screen disabled or unavailable in current state.");
+                            ImGui::EndTooltip();
+                        }
+                    }
+                    ImGui::TableNextColumn();
+                    if (i == 0) {
+                        ImGui::BeginDisabled();
+                    }
+                    if (UIWidgets::StateButton((name + "_up").c_str(), ICON_FA_ARROW_UP, ImVec2(25, 25),
+                        UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                        if (i != 0) {
+                            std::swap(screenOrder.at(i), screenOrder.at(i-1));
+                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                            if (!disabled) {
+                                Ship::Enhancements::PauseMenu::OrderSubscreens();
+                            }
+                        }
+                    }
+                    if (i == 0) {
+                        ImGui::EndDisabled();
+                    }
+
+                    ImGui::SameLine();
+                    if (i >= screenOrder.size()-1) {
+                        ImGui::BeginDisabled();
+                    }
+                    if (UIWidgets::StateButton((name + "_down").c_str(), ICON_FA_ARROW_DOWN, ImVec2(25, 25),
+                        UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                        if (i < screenOrder.size()-1) {
+                            std::swap(screenOrder.at(i), screenOrder.at(i+1));
+                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                            if (!disabled) {
+                                Ship::Enhancements::PauseMenu::OrderSubscreens();
+                            }
+                        }
+                    }
+                    if (i >= screenOrder.size()-1) {
+                        ImGui::EndDisabled();
+                    }
+                    if (disabled) {
+                        ImGui::SameLine();
+                        if (UIWidgets::StateButton((name + "_delete").c_str(), ICON_FA_WINDOW_CLOSE, ImVec2(25, 25),
+                            UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                            auto index = std::find(screenOrder.begin(), screenOrder.end(), name);
+                            screenOrder.erase(index);
+                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        }
+                    }
+                }
+            ImGui::EndTable();
+            }
         });
     path.column = SECTION_COLUMN_2;
     AddWidget(path, "Controls", WIDGET_SEPARATOR_TEXT);

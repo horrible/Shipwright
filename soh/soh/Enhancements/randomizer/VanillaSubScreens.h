@@ -2,8 +2,8 @@
 
 #include "ChangeSubScreen.h"
 
-SubScreenOpts ItemSubScreenOpts();
-SubScreenOpts MapSubScreenOpts();
-SubScreenOpts QuestSubScreenOpts();
-SubScreenOpts MiscCollectiblesSubScreenOpts();
-SubScreenOpts EquipSubScreenOpts();
+SubscreenOpts ItemSubscreenOpts();
+SubscreenOpts MapSubscreenOpts();
+SubscreenOpts QuestSubscreenOpts();
+SubscreenOpts MiscCollectiblesSubscreenOpts();
+SubscreenOpts EquipSubscreenOpts();

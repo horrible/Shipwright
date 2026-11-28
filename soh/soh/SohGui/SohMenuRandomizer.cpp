@@ -837,10 +837,10 @@ void SohMenu::AddMenuRandomizer() {
 
     AddWidget(path, "Item Tracker Settings", WIDGET_SEPARATOR_TEXT);
 
-    AddWidget(path, "Item Tracker Subscreen", WIDGET_CVAR_CHECKBOX)
-        .CVar(CVAR_RANDOMIZER_ENHANCEMENT("EnableItemTrackerSubscreen"))
+    AddWidget(path, "Misc Item Tracker Subscreen", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_RANDOMIZER_ENHANCEMENT("EnableMiscItemTrackerSubscreen"))
         .Options(CheckboxOptions().Tooltip(
-            "Insert an item tracker subscreen into the pause menu. May impact pause-menu related glitches."))
+            "Insert a tracker subscreen for miscellaneous collectibles into the pause menu. May impact pause-menu related glitches."))
         .PreFunc([](WidgetInfo& info) {
             if (CVarGetInteger(CVAR_ENHANCEMENT("EnableReplaceSubscreen"), 0) == 0) {
                 info.options->disabled = true;
