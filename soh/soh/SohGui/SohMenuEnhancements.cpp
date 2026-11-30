@@ -1,4 +1,5 @@
 ﻿#include "SohMenu.h"
+#include "soh/config/ConfigUpdaters.h"
 #include <soh/Enhancements/enhancementTypes.h>
 #include "soh/Enhancements/SwitchAge.h"
 #include "soh/Enhancements/AdultMasks.h"
@@ -14,6 +15,11 @@
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <soh/ResourceManagerHelpers.h>
 #include "soh/ShipInit.hpp"
+#include "soh/Enhancements/randomizer/ChangeSubScreen.h"
+#include "UIWidgets.hpp"
+#include "soh/SohGui/SohMenu.h"
+#include "soh/SohGui/SohGui.hpp"
+#include "soh/SohGui/UIWidgets.hpp"
 
 extern "C" {
 #include "functions.h"
@@ -288,7 +294,98 @@ void SohMenu::AddMenuEnhancements() {
         .CVar(CVAR_ENHANCEMENT("PauseWarp"))
         .Options(CheckboxOptions().Tooltip(
             "Selection of warp song in pause menu initiates a warp. Disables song playback."));
+    AddWidget(path, "Replace Menu Draw", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_ENHANCEMENT("EnableReplaceSubscreen"))
+        .Options(CheckboxOptions().Tooltip("Use a reimplimentation of the menu draw that allows for additional "
+                                           "subscreens. May impact pause menu-related glitches."));
+    AddWidget(path, "Menu Screen order", WIDGET_CUSTOM)
+        .PreFunc([](WidgetInfo& info) {
+            info.isHidden = CVarGetInteger(CVAR_ENHANCEMENT("EnableReplaceSubscreen"), 0) == 0;
+        })
+        .CustomFunction([](WidgetInfo& info) {
+            if (ImGui::BeginTable("ReplaceSubscreenOrder", 2)) {
+                auto config = Ship::Context::GetRawInstance()->GetConfig()->GetNestedJson();
+                if (config.find("Subscreens") == config.end() || !config.at("Subscreens").is_array()) {
+                    config["Subscreens"] = nlohmann::json::array();
+                }
+                std::vector<std::string> screenOrder = config.at("Subscreens");
+                ImGui::TableSetupColumn("Subscreen", ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn("Sort");
+                ImGui::TableHeadersRow();
+                std::set<std::string> enabled;
+                std::vector<std::add_pointer_t<SubscreenOpts()>> screens =
+                    *Ship::Enhancements::PauseMenu::GetSubscreens();
+                bool hasUpdate = false;
+                for (int i = 0; i < screens.size(); i++) {
+                    std::string name = screens.at(i)().name;
+                    enabled.emplace(name);
+                    if (std::find(screenOrder.begin(), screenOrder.end(), name) != screenOrder.end()) {
+                        continue;
+                    }
+                    hasUpdate = true;
+                    screenOrder.emplace_back(name);
+                }
+                if (hasUpdate) {
+                    Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                }
+                std::vector<std::string> screenDisplay = screenOrder;
+                for (int i = 0; i < screenDisplay.size(); i++) {
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    std::string name = screenDisplay.at(i);
+                    bool disabled = enabled.count(name) == 0;
+                    ImGui::Text(name.c_str());
+                    if (disabled) {
+                        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(55, 55, 55, 155));
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::BeginTooltip();
+                            ImGui::Text("Screen disabled or unavailable in current state.");
+                            ImGui::EndTooltip();
+                        }
+                    }
+                    ImGui::TableNextColumn();
+                    if (UIWidgets::StateButton((name + "_up").c_str(), ICON_FA_ARROW_UP, ImVec2(25, 25),
+                                               UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                        if (i != 0) {
+                            std::swap(screenOrder.at(i), screenOrder.at(i - 1));
+                        } else {
+                            screenOrder.emplace_back(screenOrder.at(0));
+                            screenOrder.erase(screenOrder.begin());
+                        }
+                        Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        if (!disabled) {
+                            Ship::Enhancements::PauseMenu::OrderSubscreens();
+                        }
+                    }
 
+                    ImGui::SameLine();
+                    if (UIWidgets::StateButton((name + "_down").c_str(), ICON_FA_ARROW_DOWN, ImVec2(25, 25),
+                                               UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+
+                        if (i < screenOrder.size() - 1) {
+                            std::swap(screenOrder.at(i), screenOrder.at(i + 1));
+                        } else {
+                            screenOrder.insert(screenOrder.begin(), screenOrder.at(i));
+                            screenOrder.pop_back();
+                        }
+                        Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        if (!disabled) {
+                            Ship::Enhancements::PauseMenu::OrderSubscreens();
+                        }
+                    }
+                    if (disabled) {
+                        ImGui::SameLine();
+                        if (UIWidgets::StateButton((name + "_delete").c_str(), ICON_FA_WINDOW_CLOSE, ImVec2(25, 25),
+                                                   UIWidgets::ButtonOptions().Color(THEME_COLOR))) {
+                            auto index = std::find(screenOrder.begin(), screenOrder.end(), name);
+                            screenOrder.erase(index);
+                            Ship::Context::GetRawInstance()->GetConfig()->SetBlock("Subscreens", screenOrder);
+                        }
+                    }
+                }
+                ImGui::EndTable();
+            }
+        });
     path.column = SECTION_COLUMN_2;
     AddWidget(path, "Controls", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Answer Navi Prompt with L Button", WIDGET_CVAR_CHECKBOX)
