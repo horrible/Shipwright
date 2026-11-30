@@ -1,6 +1,8 @@
 
 #include <unordered_set>
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
+#include "soh/Enhancements/randomizer/SeedContext.h"
+#include "soh/OTRGlobals.h"
 #include "soh/Enhancements/kaleido.h"
 #include "soh/cvar_prefixes.h"
 #include "soh/ShipInit.hpp"
@@ -55,7 +57,7 @@ SubscreenOpts MapSubscreenOpts() { // PAUSE_MAP
                           (void*)sScreenTransitionTexs[PAUSE_MAP][gSaveContext.language],
                           gPlayState->pauseCtx.mapPageVtx,
                           (void**)sMapTexs[gSaveContext.language],
-                          true,
+                          dungeonMaps.count(gPlayState->sceneNum) > 0,
                           PAUSE_MAP,
                           false,
                           (bool)((dungeonMaps.count(gPlayState->sceneNum) > 0) &&
@@ -90,7 +92,9 @@ SubscreenOpts MiscCollectiblesSubscreenOpts() { // PAUSE_QUEST
                           (void**)sGameOverTexs,
                           false,
                           PAUSE_QUEST,
-                          G_TF_BILERP };
+                          G_TF_BILERP,
+                          true,
+                          AssumeGlobal(OTRGlobals::Instance->gRandoContext->GetKaleido()->Update) };
 }
 
 SubscreenOpts EquipSubscreenOpts() { // PAUSE_EQUIP

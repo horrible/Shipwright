@@ -29,29 +29,9 @@ extern SaveContext gSaveContext;
 
 #define CVAR_SUBSCREEN_NAME CVAR_ENHANCEMENT("EnableReplaceSubscreen")
 #define CVAR_SUBSCREEN_ACTIVE (bool)CVarGetInteger(CVAR_SUBSCREEN_NAME, 0)
-/*
-#define CVAR_SUBSCREEN_TRACKER_ITEM CVAR_RANDOMIZER_ENHANCEMENT("EnableItemTrackerSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_ITEM_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_ITEM, 0)
-
-#define CVAR_SUBSCREEN_TRACKER_ENTRANCE_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableEntranceTrackerSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_ENTRANCE_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_ENTRANCE_NAME, 0)
-
-#define CVAR_SUBSCREEN_TRACKER_CHECK_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableCheckTrackerSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_CHECK_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_CHECK_NAME, 0)
-
-#define CVAR_SUBSCREEN_TRACKER_HINT_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableHintTrackerSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_HINT_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_HINT_NAME, 0)
-
-#define CVAR_SUBSCREEN_TRACKER_SPOILER_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableSpoilerLogSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_SPOILER_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_SPOILER_NAME, 0)
-
-#define CVAR_SUBSCREEN_TRACKER_LEGACY_NAME CVAR_RANDOMIZER_ENHANCEMENT("EnableMiscCollectiblesSubscreen")
-#define CVAR_SUBSCREEN_TRACKER_LEGACY_ACTIVE (bool) CVarGetInteger(CVAR_SUBSCREEN_TRACKER_LEGACY_NAME, 0) */
 
 static SubscreenOpts activeSubscreens[4];
-static std::vector<std::add_pointer_t<SubscreenOpts()>>
-    screens; // this code assumes that screens.size() will be 4 at a minimum, so if you change it to be less, keep that
-             // in mind.
+static std::vector<std::add_pointer_t<SubscreenOpts()>> screens;
 static s32 activeIndex; // index = screen index, vanilla starts on PAUSE_EQUIP (page 3)
 static u16 activePage;  // page = 0-3 active face saved from previous frame
 
