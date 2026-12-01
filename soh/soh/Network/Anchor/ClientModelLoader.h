@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include <filesystem>
 
 void PopulateClientModelList(std::filesystem::directory_entry p);

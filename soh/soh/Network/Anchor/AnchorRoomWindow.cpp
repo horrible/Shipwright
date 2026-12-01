@@ -10,7 +10,6 @@ extern "C" {
 extern PlayState* gPlayState;
 }
 
-
 void AnchorRoomWindow::Draw() {
     if (!IsVisible() || !Anchor::Instance->isConnected) {
         return;
@@ -85,13 +84,12 @@ void AnchorRoomWindow::DrawElement() {
             }
             ImGui::SameLine();
             ImGui::BeginDisabled(client.self);
-            const char* selected_item =
-                client.self ? "(auto)" : clientMods.at(client.altModelIndex).name.c_str();
+            const char* selected_item = client.self ? "(auto)" : clientMods.at(client.altModelIndex).name.c_str();
             if (ImGui::BeginCombo("##clientModSelector", selected_item)) {
                 for (size_t i = 0; i < clientMods.size(); i++) {
                     const char* name = clientMods.at(i).name.c_str();
                     if (ImGui::Selectable(name, client.altModelIndex == i)) {
-                        client.altModelIndex = (u32) i;
+                        client.altModelIndex = (u32)i;
                     }
                 }
                 ImGui::EndCombo();
