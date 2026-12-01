@@ -8,7 +8,6 @@
 #include <spdlog/spdlog.h>
 #include <queue>
 #include <mutex>
-#include <list>
 
 extern "C" {
 #include "variables.h"

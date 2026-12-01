@@ -243,6 +243,22 @@ void AnchorInstructionsMenu(WidgetInfo& info) {
         "Note: Team ID is used to group players together in the same team, sharing items and flags. Make sure all "
         "players who want to share progress use the same Team ID. All players with the same Team ID should be using "
         "the same randomizer seed, while players on different teams can use different seeds.");
+
+
+    ImGui::SeparatorText("Custom Player Models");
+
+    ImGui::TextWrapped("1. Within the mods folder, create an anchor folder. Place any player model mods you wish to "
+        "use within that folder. The mods within the anchor subfolder will be loaded separately, and will not appear "
+        "in the mod menu. You will have to restart Ship for the mods to be loaded.");
+
+    ImGui::TextWrapped("2. After configuring your connection as outlined above, you will see a drop-down box next to "
+        "each connected player. The player model mods you have placed within the anchor folder will appear there, and "
+        "may be assigned to the selected player by choosing it from the drop down.");
+
+    ImGui::TextWrapped("3. Model changes should appear automatically upon loading into a new area, or re-loading within an "
+        "area. At this time, only player models are supported. All weapons, items, etc will use your defaults. "
+        "Please be aware that at this time the mod configuration you set will not be saved between play "
+        "sessions, and individual model assignments may have to be re-configured if a player reconnects.");
 }
 
 void RegisterAnchorMenu() {

@@ -81,17 +81,17 @@ void AnchorRoomWindow::DrawElement() {
                 ImGui::PopID();
                 continue;
             } else {
-                ImGui::Text("%s", client.name.c_str());
+                ImGui::Text(client.name.c_str());
             }
             ImGui::SameLine();
             ImGui::BeginDisabled(client.self);
             const char* selected_item =
-                client.self ? "(auto)" : std::get<0>(clientMods[client.altModelIndex]).c_str();
+                client.self ? "(auto)" : clientMods.at(client.altModelIndex).name.c_str();
             if (ImGui::BeginCombo("##clientModSelector", selected_item)) {
                 for (size_t i = 0; i < clientMods.size(); i++) {
-                    const char* name = std::get<0>(clientMods[i]).c_str();
+                    const char* name = clientMods.at(i).name.c_str();
                     if (ImGui::Selectable(name, client.altModelIndex == i)) {
-                        client.altModelIndex = (u8)i;
+                        client.altModelIndex = (u32) i;
                     }
                 }
                 ImGui::EndCombo();

@@ -2,8 +2,6 @@
 #include "ClientModelLoader.h"
 #include "soh/Enhancements/nametag.h"
 #include <soh/resource/type/Skeleton.h>
-#include <objects/object_link_child/object_link_child.h>
-#include <objects/object_link_boy/object_link_boy.h>
 
 extern "C" {
 #include "macros.h"
@@ -76,10 +74,10 @@ void DummyPlayer_Init(Actor* actor, PlayState* play) {
     play->playerInit(player, play, gPlayerSkelHeaders[client.linkAge]);
 
     // Hack to register & manage custom skeletons
-    if ((client.altModelIndex >= 0) && (client.altModelIndex < clientMods.size())) {
+    if ((client.altModelIndex < clientMods.size())) {
         // update client Skeleton here
-        auto& [mod, adultSkel, childSkel] = clientMods[client.altModelIndex];
-        std::string assetPath = client.linkAge == 0 ? adultSkel : childSkel;
+        AnchorClientModel model = clientMods.at(client.altModelIndex);
+        std::string assetPath = client.linkAge == 0 ? model.adultSkel : model.childSkel;
         SOH::SkeletonPatchInfo actorSkelePatchInfo =
             SOH::SkeletonPatcher::RegisterSkeleton(assetPath, &player->skelAnime, false);
         SOH::SkeletonPatcher::UpdateCustomSkeletonFromPath(assetPath, actorSkelePatchInfo);

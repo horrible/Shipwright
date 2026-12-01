@@ -1,6 +1,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -14,28 +15,27 @@
 #include <ship/resource/ResourceManager.h>
 #include <ship/resource/archive/FolderArchive.h>
 #include <ship/resource/archive/O2rArchive.h>
+#ifdef INCLUDE_MPQ_SUPPORT
 #include <ship/resource/archive/OtrArchive.h>
+#endif
 #include <ship/utils/StrHash64.h>
 #include <ship/utils/StringHelper.h>
 
-bool IsValidExtension(std::string extension);
-
-uint64_t OrderReferencesRecursively(
+std::optional<uint64_t> OrderReferencesRecursively(
     const uint64_t& crchash,
-    const uint64_t& crchash2,
     const std::string& filename,
     std::unordered_map<uint64_t, std::string>& unorderedReferences,
     std::vector<std::string>& orderedReferences,
     std::set<std::string>& included,
     const std::shared_ptr<Ship::Archive>& root);
 
-std::vector<std::tuple<std::string, std::string, std::string>> clientMods;
+std::vector<AnchorClientModel> clientMods;
 
 void PopulateClientModelList(std::filesystem::directory_entry p) {
     clientMods.clear();
-    clientMods.push_back(std::make_tuple("Default", "objects/object_link_boy/gLinkAdultSkel", "objects/object_link_child/gLinkChildSkel"));
+    clientMods.push_back(AnchorClientModel{"Default", "objects/object_link_boy/gLinkAdultSkel", "objects/object_link_child/gLinkChildSkel"});
 
-    // store full archive content under its own name for usage by anchor clients
+    // find all mods in the given directory
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(p)) {
         std::string modName;
         std::string anchorPath;
@@ -62,14 +62,13 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                 }
             }
 
+            //there are certainly better checks, but this was simple.
             if ((archive != nullptr) && archive->Open()) {
                 std::shared_ptr<Ship::File> adultPath =
                     archive->LoadFile("alt/objects/object_link_boy/gLinkAdultSkel");
                 std::shared_ptr<Ship::File> childPath =
                     archive->LoadFile("alt/objects/object_link_child/gLinkChildSkel");
-
                 if (adultPath != nullptr || childPath != nullptr) {
-
                     anchorPath = p.path().generic_string() + '/' + modName;
                     validAnchor = true;
                 }
@@ -81,48 +80,45 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                 unorderedReferences.erase(CRC64(""));
                 uint64_t numFiles = unorderedReferences.size();
 
-                clientMods.push_back(std::make_tuple(
+                clientMods.push_back(AnchorClientModel{
                     modName,
                     modPrefix + "objects/object_link_boy/gLinkAdultSkel",
-                    modPrefix + "objects/object_link_child/gLinkChildSkel"));
+                    modPrefix + "objects/object_link_child/gLinkChildSkel"
+                });
 
                 std::set<std::string> included;
 
+                //assuming everything goes correctly with this search, the outer while should only loop once.
+                //i haven't done enough testing to check if i messed something up enough for that to not be the case
+                //after this has been better tested, it should be removable without issue.
                 while ((orderedReferences.size() < numFiles) && (unorderedReferences.size() != 0)) {
                     std::set<uint64_t> hash2trash;
 
-                    for (auto const& [hash1, filename] : unorderedReferences) {
-
-                        uint64_t hash2;
-                        if (filename.starts_with(Ship::IResource::gAltAssetPrefix)) {
-                            hash2 = CRC64(filename.substr(Ship::IResource::gAltAssetPrefix.size()).c_str());
-                        } else {
-                            hash2 = CRC64((Ship::IResource::gAltAssetPrefix + filename).c_str());
-                        }
-                        uint64_t finishedHash = OrderReferencesRecursively(hash1, hash2, filename, unorderedReferences, orderedReferences, included, archive);
-
-                        if (finishedHash != UINT64_MAX) {
-                            hash2trash.emplace(finishedHash);
+                    for (auto const& [hash, filename] : unorderedReferences) {
+                        std::optional<uint64_t> finishedHash = OrderReferencesRecursively(hash, filename, unorderedReferences, orderedReferences, included, archive);
+                        if (finishedHash.has_value()) {
+                            hash2trash.emplace(finishedHash.value());
                         }
                     }
-
                     for (uint64_t hash : hash2trash) {
                         unorderedReferences.erase(hash);
                     }
                 }
 
+                //since we put in the effort to traverse the full skeleton(s) first, this *should*
+                //correctly add resources before adding any resources that would depend on them
                 for (std::string filename : orderedReferences) {
-                    std::string anchorLoc = modPrefix + (filename.starts_with("alt/") ? filename.substr(4) : filename);
+                    std::string anchorLoc = modPrefix + (filename.rfind("alt/", 0) != std::string::npos ? filename.substr(4) : filename);
                     std::shared_ptr<Ship::File> data = archive->LoadFile(filename);
                     std::string dataStr;
                     dataStr.assign(data->Buffer->begin(), data->Buffer->end());
 
                     
-                    //probably want to combine this for with the literal exact same one in the recurse but that is a problem for when i am not annoyed by c++
+                    //update references with the new prefix in-memory before loading/caching them
                     size_t end = -1;
-                    for (size_t start = dataStr.find("\"objects/"); start != std::string::npos; start = dataStr.find("\"objects/", start + 1)) {
+                    for (size_t start = dataStr.find("\"objects/"); start != std::string::npos; start = dataStr.find("\"objects/", end + 1)) {
                         end = dataStr.find('"', start + 1);
-                        if (included.contains(Ship::IResource::gAltAssetPrefix + dataStr.substr(start + 1, end - start - 1))) {
+                        if (included.count(Ship::IResource::gAltAssetPrefix + dataStr.substr(start + 1, end - start - 1)) > 0) {
                             dataStr.insert(start + 1, modPrefix);
                             end += modPrefix.size();
                         }
@@ -143,9 +139,8 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
 }
 
 
-uint64_t OrderReferencesRecursively(
+std::optional<uint64_t> OrderReferencesRecursively(
     const uint64_t& crchash,
-    const uint64_t& crchash2,
     const std::string& filename,
     std::unordered_map<uint64_t, std::string>& unorderedReferences,
     std::vector<std::string>& orderedReferences,
@@ -153,8 +148,9 @@ uint64_t OrderReferencesRecursively(
     const std::shared_ptr<Ship::Archive>& root) {
 
     //file already checked for references, no need to recheck
-    //this shouldn't happen, but i probably fucked up elsewhere so it will
-    if (included.contains(filename)) {
+    //this shouldn't happen, but if i fucked up elsewhere, it will. so :shrug:
+    //this can also likely be removed once this has been better tested.
+    if (included.count(filename) > 0) {
         return crchash;
     }
 
@@ -167,34 +163,32 @@ uint64_t OrderReferencesRecursively(
         return crchash;
     } else {
         dataStr.assign(data->Buffer->begin(), data->Buffer->end());
-        if (!dataStr.starts_with('<') && dataStr.find_first_of('<') != std::string::npos) {
-            dataStr.erase(0, dataStr.find_first_not_of(" \t\n\r"));
-            if (dataStr.starts_with('<')) {
-            } else {
-                orderedReferences.insert(orderedReferences.begin(), filename);
-                included.insert(filename);
-                return crchash;
-            }
+        //extremely shitty check for xml, but should filter out non-skeleton files
+        auto tagOpen = dataStr.find('<');
+        if (tagOpen == std::string::npos || tagOpen != dataStr.find_first_not_of(" \t\n\r")) {
+            orderedReferences.insert(orderedReferences.begin(), filename);
+            included.insert(filename);
+            return crchash;
         }
     }
 
     size_t end = -1;
-    for (size_t start = dataStr.find("objects/", end + 1); start != std::string::npos; start = dataStr.find("objects/", end + 1)) {
+    for (size_t start = dataStr.find("objects/"); start != std::string::npos; start = dataStr.find("objects/", end + 1)) {
         end = dataStr.find('"', start + 1);
         std::string child = dataStr.substr(start, end - start);
         totalChildren++;
 
         //can skip reference if the file for it has already been checked
-        if (!included.contains(child) &&  !included.contains(Ship::IResource::gAltAssetPrefix + child)) {
+        if (included.count(child) == 0 &&  included.count(Ship::IResource::gAltAssetPrefix + child) == 0) {
             uint64_t hash1 = CRC64(child.c_str());
             uint64_t hash2 = CRC64((Ship::IResource::gAltAssetPrefix + child).c_str());
 
-            if (!unorderedReferences.contains(hash1) && !unorderedReferences.contains(hash2)) {
+            if (unorderedReferences.count(hash1) == 0 && unorderedReferences.count(hash2) == 0) {
                 finishedChildren++;
             } else {
-                uint64_t fullyReferencedHash =
-                    OrderReferencesRecursively(hash1, hash2, Ship::IResource::gAltAssetPrefix + child, unorderedReferences, orderedReferences, included, root);
-                if (fullyReferencedHash != UINT64_MAX) {
+                std::optional<uint64_t> fullyReferencedHash =
+                    OrderReferencesRecursively(hash1, Ship::IResource::gAltAssetPrefix + child, unorderedReferences, orderedReferences, included, root);
+                if (fullyReferencedHash.has_value()) {
                     finishedChildren++;
                 }
             }
@@ -209,5 +203,5 @@ uint64_t OrderReferencesRecursively(
         return crchash;
     }
 
-    return UINT64_MAX;
+    return std::nullopt;
 }
