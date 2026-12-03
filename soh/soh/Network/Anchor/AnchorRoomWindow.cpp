@@ -80,7 +80,7 @@ void AnchorRoomWindow::DrawElement() {
                 ImGui::PopID();
                 continue;
             } else {
-                ImGui::Text(client.name.c_str());
+                ImGui::Text("%s", client.name.c_str());
             }
             ImGui::SameLine();
             ImGui::BeginDisabled(client.self);

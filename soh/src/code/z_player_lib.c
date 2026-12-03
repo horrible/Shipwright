@@ -1051,23 +1051,25 @@ void Player_DrawImpl(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dL
     if (eyeIndex > 7)
         eyeIndex = 7;
 
+    if (!GameInteractor_Should(VB_OVERRIDE_FACE_DISPLAY, false, data, sEyeTextures[gSaveContext.linkAge][eyeIndex], sMouthTextures[gSaveContext.linkAge][mouthIndex < 0 ? sEyeMouthIndexes[face][1] : mouthIndex > 3 ? 3 : mouthIndex])) {
 #if defined(MODDING) || defined(_MSC_VER) || defined(__GNUC__)
-    gSPSegment(POLY_OPA_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(sEyeTextures[gSaveContext.linkAge][eyeIndex]));
+        gSPSegment(POLY_OPA_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(sEyeTextures[gSaveContext.linkAge][eyeIndex]));
 #else
-    gSPSegment(POLY_OPA_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(sEyeTextures[eyeIndex]));
+        gSPSegment(POLY_OPA_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(sEyeTextures[eyeIndex]));
 #endif
-    if (mouthIndex < 0) {
-        mouthIndex = sEyeMouthIndexes[face][1];
+        if (mouthIndex < 0) {
+            mouthIndex = sEyeMouthIndexes[face][1];
+        }
+
+        if (mouthIndex > 3)
+            mouthIndex = 3;
+
+#if defined(MODDING) || defined(_MSC_VER) || defined(__GNUC__)
+        gSPSegment(POLY_OPA_DISP++, 0x09, SEGMENTED_TO_VIRTUAL(sMouthTextures[gSaveContext.linkAge][mouthIndex]));
+#else
+        gSPSegment(POLY_OPA_DISP++, 0x09, SEGMENTED_TO_VIRTUAL(sMouthTextures[eyeIndex]));
+#endif
     }
-
-    if (mouthIndex > 3)
-        mouthIndex = 3;
-
-#if defined(MODDING) || defined(_MSC_VER) || defined(__GNUC__)
-    gSPSegment(POLY_OPA_DISP++, 0x09, SEGMENTED_TO_VIRTUAL(sMouthTextures[gSaveContext.linkAge][mouthIndex]));
-#else
-    gSPSegment(POLY_OPA_DISP++, 0x09, SEGMENTED_TO_VIRTUAL(sMouthTextures[eyeIndex]));
-#endif
 
     Color_RGB8 sTemp;
     color = &sTunicColors[tunic];

@@ -21,7 +21,7 @@
 #include <ship/utils/StrHash64.h>
 #include <ship/utils/StringHelper.h>
 
-std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, const std::string& filename,
+std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, const std::string& filepath,
                                                    std::unordered_map<uint64_t, std::string>& unorderedReferences,
                                                    std::vector<std::string>& orderedReferences,
                                                    std::set<std::string>& included,
@@ -31,8 +31,9 @@ std::vector<AnchorClientModel> clientMods;
 
 void PopulateClientModelList(std::filesystem::directory_entry p) {
     clientMods.clear();
-    clientMods.push_back(AnchorClientModel{ "Default", "objects/object_link_boy/gLinkAdultSkel",
-                                            "objects/object_link_child/gLinkChildSkel" });
+    //todo - update
+    clientMods.push_back(AnchorClientModel{ "Default"/* , "objects/object_link_boy/gLinkAdultSkel",
+                                            "objects/object_link_child/gLinkChildSkel"  */});
 
     // find all mods in the given directory
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(p)) {
@@ -78,9 +79,6 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                 unorderedReferences.erase(CRC64(""));
                 uint64_t numFiles = unorderedReferences.size();
 
-                clientMods.push_back(AnchorClientModel{ modName, modPrefix + "objects/object_link_boy/gLinkAdultSkel",
-                                                        modPrefix + "objects/object_link_child/gLinkChildSkel" });
-
                 std::set<std::string> included;
 
                 // assuming everything goes correctly with this search, the outer while should only loop once.
@@ -89,9 +87,9 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                 while ((orderedReferences.size() < numFiles) && (unorderedReferences.size() != 0)) {
                     std::set<uint64_t> hash2trash;
 
-                    for (auto const& [hash, filename] : unorderedReferences) {
+                    for (auto const& [hash, filepath] : unorderedReferences) {
                         std::optional<uint64_t> finishedHash = OrderReferencesRecursively(
-                            hash, filename, unorderedReferences, orderedReferences, included, archive);
+                            hash, filepath, unorderedReferences, orderedReferences, included, archive);
                         if (finishedHash.has_value()) {
                             hash2trash.emplace(finishedHash.value());
                         }
@@ -101,12 +99,15 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                     }
                 }
 
+                AnchorClientModel anchorMod = AnchorClientModel{modName};
+
                 // since we put in the effort to traverse the full skeleton(s) first, this *should*
                 // correctly add resources before adding any resources that would depend on them
-                for (std::string filename : orderedReferences) {
+                for (std::string filepath : orderedReferences) {
+                    std::string basepath = filepath.rfind("alt/", 0) != std::string::npos ? filepath.substr(4) : filepath;
                     std::string anchorLoc =
-                        modPrefix + (filename.rfind("alt/", 0) != std::string::npos ? filename.substr(4) : filename);
-                    std::shared_ptr<Ship::File> data = archive->LoadFile(filename);
+                        modPrefix + (basepath);
+                    std::shared_ptr<Ship::File> data = archive->LoadFile(filepath);
                     std::string dataStr;
                     dataStr.assign(data->Buffer->begin(), data->Buffer->end());
 
@@ -115,8 +116,8 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                     for (size_t start = dataStr.find("\"objects/"); start != std::string::npos;
                          start = dataStr.find("\"objects/", end + 1)) {
                         end = dataStr.find('"', start + 1);
-                        if (included.count(Ship::IResource::gAltAssetPrefix +
-                                           dataStr.substr(start + 1, end - start - 1)) > 0) {
+                        if (included.contains(Ship::IResource::gAltAssetPrefix +
+                                           dataStr.substr(start + 1, end - start - 1))) {
                             dataStr.insert(start + 1, modPrefix);
                             end += modPrefix.size();
                         }
@@ -128,7 +129,35 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
                         Ship::Context::GetRawInstance()->GetResourceManager()->GetResourceLoader()->LoadResource(
                             anchorLoc, data);
                     Ship::Context::GetRawInstance()->GetResourceManager()->CacheExternalResource(anchorLoc, resource);
+
+                    //thse wont be here, is just for planning
+                    std::unordered_map<uint64_t, std::set<std::string>> eyes;
+                    std::unordered_map<uint64_t, std::set<std::string>> mouths;
+                    std::unordered_map<uint64_t, std::set<std::string>> handLeft;
+                    std::unordered_map<uint64_t, std::set<std::string>> handRight;
+                    //
+
+                    if (eyes.at(0).contains(basepath)) {
+                        // add to eye textures for AnchorClientModelDetails at correct spot for adult
+                    } else if (eyes.at(1).contains(basepath)) {
+                        // add to eye textures for AnchorClientModelDetails at correct spot for child
+                    } else if (mouths.at(0).contains(basepath)) {
+                        // add to eye textures for AnchorClientModelDetails at correct spot for adult
+                    } else if (mouths.at(1).contains(basepath)) {
+                        // add to eye textures for AnchorClientModelDetails at correct spot for child
+                    } else if (handLeft.at(0).contains(basepath)) {
+                        // add to left hand paths (including shield(s)/etc) for AnchorClientModelDetails at correct spot for adult
+                    } else if (handLeft.at(1).contains(basepath)) {
+                        // add to left hand paths (including shield(s)/etc) for AnchorClientModelDetails at correct spot for child
+                    } else if (handRight.at(0).contains(basepath)) {
+                        // add to right hand paths (including bgs/etc) for AnchorClientModelDetails at correct spot for adult
+                    } else if (handRight.at(1).contains(basepath)) {
+                        // add to right hand paths (including bgs/etc) for AnchorClientModelDetails at correct spot for child
+                    }
                 }
+    //todo - update
+                clientMods.push_back(anchorMod/*AnchorClientModel{ modName , modPrefix + "objects/object_link_boy/gLinkAdultSkel",
+                                                        modPrefix + "objects/object_link_child/gLinkChildSkel"  }*/);
             }
         }
         if (archive != nullptr) {
@@ -137,7 +166,7 @@ void PopulateClientModelList(std::filesystem::directory_entry p) {
     }
 }
 
-std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, const std::string& filename,
+std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, const std::string& filepath,
                                                    std::unordered_map<uint64_t, std::string>& unorderedReferences,
                                                    std::vector<std::string>& orderedReferences,
                                                    std::set<std::string>& included,
@@ -146,11 +175,11 @@ std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, cons
     // file already checked for references, no need to recheck
     // this shouldn't happen, but if i fucked up elsewhere, it will. so :shrug:
     // this can also likely be removed once this has been better tested.
-    if (included.count(filename) > 0) {
+    if (included.contains(filepath)) {
         return crchash;
     }
 
-    std::shared_ptr<Ship::File> data = root->LoadFile(filename);
+    std::shared_ptr<Ship::File> data = root->LoadFile(filepath);
     std::string dataStr;
     uint64_t totalChildren = 0;
     uint64_t finishedChildren = 0;
@@ -162,8 +191,8 @@ std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, cons
         // extremely shitty check for xml, but should filter out non-skeleton files
         auto tagOpen = dataStr.find('<');
         if (tagOpen == std::string::npos || tagOpen != dataStr.find_first_not_of(" \t\n\r")) {
-            orderedReferences.insert(orderedReferences.begin(), filename);
-            included.insert(filename);
+            orderedReferences.insert(orderedReferences.begin(), filepath);
+            included.insert(filepath);
             return crchash;
         }
     }
@@ -176,11 +205,11 @@ std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, cons
         totalChildren++;
 
         // can skip reference if the file for it has already been checked
-        if (included.count(child) == 0 && included.count(Ship::IResource::gAltAssetPrefix + child) == 0) {
+        if (!included.contains(child) && !included.contains(Ship::IResource::gAltAssetPrefix + child)) {
             uint64_t hash1 = CRC64(child.c_str());
             uint64_t hash2 = CRC64((Ship::IResource::gAltAssetPrefix + child).c_str());
 
-            if (unorderedReferences.count(hash1) == 0 && unorderedReferences.count(hash2) == 0) {
+            if (!unorderedReferences.contains(hash1) && !unorderedReferences.contains(hash2)) {
                 finishedChildren++;
             } else {
                 std::optional<uint64_t> fullyReferencedHash =
@@ -196,8 +225,8 @@ std::optional<uint64_t> OrderReferencesRecursively(const uint64_t& crchash, cons
     }
 
     if (totalChildren == finishedChildren) {
-        orderedReferences.insert(orderedReferences.end(), filename);
-        included.insert(filename);
+        orderedReferences.insert(orderedReferences.end(), filepath);
+        included.insert(filepath);
         return crchash;
     }
 

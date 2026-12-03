@@ -3981,6 +3981,18 @@ typedef enum {
 
     // #### `result`
     // ```c
+    // false
+    // ```
+    // #### `args`
+    // - `*Player`
+    // - `void *sEyeTextures`
+    // - `s32 eyeIndex`
+    // - `void *sMouthTextures`
+    // - `s32 mouthIndex`
+    VB_OVERRIDE_FACE_DISPLAY,
+
+    // #### `result`
+    // ```c
     // true if Goron Link is talking
     // ```
     // #### `args`

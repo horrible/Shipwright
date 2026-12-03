@@ -85,8 +85,7 @@ struct SkeletonPatchInfo {
 
 class SkeletonPatcher {
   public:
-    static void RegisterSkeleton(std::string& path, SkelAnime* skelAnime);
-    static SkeletonPatchInfo RegisterSkeleton(std::string& path, SkelAnime* skelAnime, bool isLocalSkelOverride);
+    static SkeletonPatchInfo RegisterSkeleton(std::string& path, SkelAnime* skelAnime);
     static void UnregisterSkeleton(SkelAnime* skelAnime);
     static void ClearSkeletons();
     static void UpdateSkeletons();

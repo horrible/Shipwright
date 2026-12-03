@@ -73,13 +73,11 @@ void DummyPlayer_Init(Actor* actor, PlayState* play) {
     Player_SetModelGroup(player, Player_ActionToModelGroup(player, player->heldItemAction));
     play->playerInit(player, play, gPlayerSkelHeaders[client.linkAge]);
 
-    // Hack to register & manage custom skeletons
     if ((client.altModelIndex < clientMods.size())) {
-        // update client Skeleton here
         AnchorClientModel model = clientMods.at(client.altModelIndex);
         std::string assetPath = client.linkAge == 0 ? model.adultSkel : model.childSkel;
         SOH::SkeletonPatchInfo actorSkelePatchInfo =
-            SOH::SkeletonPatcher::RegisterSkeleton(assetPath, &player->skelAnime, false);
+            SOH::SkeletonPatcher::RegisterSkeleton(assetPath, &player->skelAnime);
         SOH::SkeletonPatcher::UpdateCustomSkeletonFromPath(assetPath, actorSkelePatchInfo);
     }
 
@@ -247,6 +245,13 @@ void DummyPlayer_Draw(Actor* actor, PlayState* play) {
     if (client.sceneNum != gPlayState->sceneNum || !client.online || !client.isSaveLoaded) {
         return;
     }
+
+    if ((client.altModelIndex != 0 && client.altModelIndex < clientMods.size())) {
+        Gfx** handLeft = player->leftHandDLists;
+        Gfx** handRight = player->rightHandDLists;
+        AnchorClientModel model = clientMods.at(client.altModelIndex);
+    }
+
 
     // Hack to account for usage of gSaveContext in Player_Draw
     s32 originalAge = gSaveContext.linkAge;
