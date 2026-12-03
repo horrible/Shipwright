@@ -44,6 +44,7 @@ typedef struct {
     s8 currentBoots;
     s8 currentShield;
     s8 currentTunic;
+    u32 altModelIndex;
     u32 stateFlags1;
     u32 stateFlags2;
     u8 buttonItem0;

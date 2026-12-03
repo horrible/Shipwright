@@ -59,7 +59,7 @@ bool SkeletonPatcher::IsLocalPlayerSkelAnime(SkelAnime* skelAnime) {
            (skelAnime == &pauseCtx->playerSkelAnime);
 }
 
-void SkeletonPatcher::RegisterSkeleton(std::string& path, SkelAnime* skelAnime) {
+SkeletonPatchInfo SkeletonPatcher::RegisterSkeleton(std::string& path, SkelAnime* skelAnime) {
     SkeletonPatchInfo info;
 
     info.skelAnime = skelAnime;
@@ -80,13 +80,15 @@ void SkeletonPatcher::RegisterSkeleton(std::string& path, SkelAnime* skelAnime) 
     if (IsLinkSkeletonPath(info.vanillaSkeletonPath)) {
         info.isLocalPlayer = IsLocalPlayerSkelAnime(skelAnime);
 
-        // Skip registering skeletons that do not belong to the local player (e.g. Anchor dummy actors)
+        // Skip registering skeletons that do not belong to the local player,
+        // and return them for the anchor client to handle on its own
         if (!info.isLocalPlayer) {
-            return;
+            return info;
         }
     }
 
     skeletons.push_back(info);
+    return info;
 }
 
 void SkeletonPatcher::UnregisterSkeleton(SkelAnime* skelAnime) {

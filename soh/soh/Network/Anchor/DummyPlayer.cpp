@@ -1,10 +1,13 @@
 #include "Anchor.h"
+#include "ClientModelLoader.h"
 #include "soh/Enhancements/nametag.h"
+#include <soh/resource/type/Skeleton.h>
 
 extern "C" {
 #include "macros.h"
 #include "variables.h"
 #include "functions.h"
+
 extern PlayState* gPlayState;
 
 void Player_UseItem(PlayState* play, Player* player, s32 item);
@@ -69,6 +72,14 @@ void DummyPlayer_Init(Actor* actor, PlayState* play) {
     Player_UseItem(play, player, ITEM_NONE);
     Player_SetModelGroup(player, Player_ActionToModelGroup(player, player->heldItemAction));
     play->playerInit(player, play, gPlayerSkelHeaders[client.linkAge]);
+
+    if ((client.altModelIndex < clientMods.size())) {
+        AnchorClientModel model = clientMods.at(client.altModelIndex);
+        std::string assetPath = client.linkAge == 0 ? model.adultSkel : model.childSkel;
+        SOH::SkeletonPatchInfo actorSkelePatchInfo =
+            SOH::SkeletonPatcher::RegisterSkeleton(assetPath, &player->skelAnime);
+        SOH::SkeletonPatcher::UpdateCustomSkeletonFromPath(assetPath, actorSkelePatchInfo);
+    }
 
     // Prevent dummy players from holding a weapon trail effect slot, as they don't use it anyway
     Effect_Delete(play, player->meleeWeaponEffectIndex);
@@ -222,7 +233,6 @@ void DummyPlayer_Update(Actor* actor, PlayState* play) {
 
 void DummyPlayer_Draw(Actor* actor, PlayState* play) {
     Player* player = (Player*)actor;
-
     uint32_t clientId = Anchor::Instance->GetDummyPlayerClientId(actor);
 
     if (!Anchor::Instance->clients.contains(clientId)) {
@@ -235,6 +245,13 @@ void DummyPlayer_Draw(Actor* actor, PlayState* play) {
     if (client.sceneNum != gPlayState->sceneNum || !client.online || !client.isSaveLoaded) {
         return;
     }
+
+    if ((client.altModelIndex != 0 && client.altModelIndex < clientMods.size())) {
+        Gfx** handLeft = player->leftHandDLists;
+        Gfx** handRight = player->rightHandDLists;
+        AnchorClientModel model = clientMods.at(client.altModelIndex);
+    }
+
 
     // Hack to account for usage of gSaveContext in Player_Draw
     s32 originalAge = gSaveContext.linkAge;
