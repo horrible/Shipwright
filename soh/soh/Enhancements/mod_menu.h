@@ -12,3 +12,5 @@ class ModMenuWindow : public Ship::GuiWindow {
     void UpdateElement() override{};
 };
 #endif
+
+bool IsValidExtension(std::string extension);

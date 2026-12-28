@@ -2,6 +2,11 @@
 #include "soh/Enhancements/cosmetics/cosmeticsTypes.h"
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "soh/frame_interpolation.h"
+#include "ClientModelLoader.h"
+#include "ship/resource/Resource.h"
+#include <string>
+#include <map>
+#include <utility>
 
 extern "C" {
 #include "variables.h"
@@ -173,6 +178,47 @@ void Anchor::RegisterHooks() {
     COND_HOOK(OnDungeonKeyUsed, isConnected, [&](uint16_t mapIndex) {
         // Handle vanilla dungeon items a bit differently
         SendPacket_UpdateDungeonItems();
+    });
+
+    COND_VB_SHOULD(VB_OVERRIDE_FACE_DISPLAY, isConnected, {
+        Actor* myPlayer = (Actor*)GET_PLAYER(gPlayState);
+        Actor* actor = va_arg(args, Actor*);
+        uint32_t clientId = Anchor::Instance->GetDummyPlayerClientId(actor);
+
+        if (!Anchor::Instance->clients.contains(clientId) || actor == myPlayer) {
+            return;
+        }
+        *should = true;
+
+        AnchorClient& client = Anchor::Instance->clients[clientId];
+
+        //static std::map<uint32_t, std::pair<std::string, std::string>> flipbooks;
+        //auto index = flipbooks.find(clientId);
+        std::string eyeTex;
+        std::string mouthTex;
+        eyeTex = (va_arg(args, const char*));
+        mouthTex = (va_arg(args, const char*));
+
+        if (client.altModelIndex != 0 && client.altModelIndex < clientMods.size()) {
+            AnchorClientModel model = clientMods.at(client.altModelIndex);
+            std::string modPrefix = Ship::IResource::gAltAssetPrefix + model.name + '/';
+            if (eyeTex.starts_with("__OTR__")) {
+            eyeTex = modPrefix + eyeTex.substr(7);
+            } else if (eyeTex.starts_with("alt/")) {
+                eyeTex = modPrefix + eyeTex.substr(4);
+            }
+            if (mouthTex.starts_with("__OTR__")) {
+                mouthTex = modPrefix + mouthTex.substr(7);
+            } else if (mouthTex.starts_with("alt/")) {
+                mouthTex = modPrefix + mouthTex.substr(4);
+            }
+        }
+
+        OPEN_DISPS(gPlayState->state.gfxCtx);
+        gSPSegment(POLY_OPA_DISP++, 0x08, reinterpret_cast<uintptr_t>(eyeTex.c_str()));
+        gSPSegment(POLY_OPA_DISP++, 0x09, reinterpret_cast<uintptr_t>(mouthTex.c_str()));
+        CLOSE_DISPS(gPlayState->state.gfxCtx);
+
     });
 
     COND_VB_SHOULD(VB_APPLY_TUNIC_COLOR, isConnected, {
